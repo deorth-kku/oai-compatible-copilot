@@ -67,6 +67,10 @@ const modelMaxCompletionTokensInput = document.getElementById("modelMaxCompletio
 const modelOptimizationInput = document.getElementById("modelOptimization");
 const modelReasoningExcludeInput = document.getElementById("modelReasoningExclude");
 const modelReasoningExcludeField = document.getElementById("modelReasoningExcludeField");
+const modelDataCollectionInput = document.getElementById("modelDataCollection");
+const modelDataCollectionField = document.getElementById("modelDataCollectionField");
+const modelZdrInput = document.getElementById("modelZdr");
+const modelZdrField = document.getElementById("modelZdrField");
 const modelDiskKvCacheInput = document.getElementById("modelDiskKvCache");
 const modelDiskKvCacheField = document.getElementById("modelDiskKvCacheField");
 const modelLlamaSlotTimeoutInput = document.getElementById("modelLlamaSlotTimeout");
@@ -606,6 +610,8 @@ function resetModelForm() {
 	modelMaxCompletionTokensInput.value = "";
 	modelOptimizationInput.value = "";
 	modelReasoningExcludeInput.value = "";
+	modelDataCollectionInput.value = "";
+	modelZdrInput.value = "";
 	modelDiskKvCacheInput.value = "";
 	modelLlamaSlotTimeoutInput.value = "";
 	modelCacheIdIncludeReasoningInput.value = "";
@@ -662,6 +668,8 @@ function collectModelFormData() {
 			modelRepetitionPenaltyInput.value !== "" ? parseFloat(modelRepetitionPenaltyInput.value) : undefined,
 		reasoning_effort: modelReasoningEffortInput.value || undefined,
 		optimization: modelOptimizationInput.value || undefined,
+		// Build OpenRouter `provider` routing preferences (data retention).
+		providerRouting: buildProviderConfig(),
 		supported_efforts: getSupportedEfforts(),
 		enable_thinking: modelEnableThinkingInput.value ? modelEnableThinkingInput.value === "true" : undefined,
 		thinking_budget: modelThinkingBudgetInput.value ? parseInt(modelThinkingBudgetInput.value) : undefined,
@@ -711,6 +719,25 @@ function collectModelFormData() {
 function buildReasoningConfig() {
 	const exclude = modelReasoningExcludeInput.value ? modelReasoningExcludeInput.value === "true" : undefined;
 	return exclude !== undefined ? { exclude } : undefined;
+}
+
+// Build the OpenRouter `provider` routing preferences object from form
+// fields (data retention). Only set when the optimization type is
+// "openrouter" so a non-OpenRouter model never carries the field.
+function buildProviderConfig() {
+	if (modelOptimizationInput.value !== "openrouter") {
+		return undefined;
+	}
+	const provider = {};
+	const dataCollection = modelDataCollectionInput.value;
+	if (dataCollection) {
+		provider.data_collection = dataCollection;
+	}
+	const zdr = modelZdrInput.value;
+	if (zdr) {
+		provider.zdr = zdr === "true";
+	}
+	return Object.keys(provider).length > 0 ? provider : undefined;
 }
 
 // Read the checked values of the supported_efforts checkbox group (only the 7
@@ -780,6 +807,8 @@ function syncReasoningEffortOptions() {
 function updateOptimizationVisibility() {
 	const isOpenRouter = modelOptimizationInput.value === "openrouter";
 	modelReasoningExcludeField.style.display = isOpenRouter ? "" : "none";
+	modelDataCollectionField.style.display = isOpenRouter ? "" : "none";
+	modelZdrField.style.display = isOpenRouter ? "" : "none";
 	const isLlamaCpp = modelOptimizationInput.value === "llama.cpp";
 	modelDiskKvCacheField.style.display = isLlamaCpp ? "" : "none";
 	modelLlamaSlotTimeoutField.style.display = isLlamaCpp ? "" : "none";
@@ -1365,6 +1394,8 @@ function populateModelForm(model) {
 	modelMaxCompletionTokensInput.value = model.max_completion_tokens || "";
 	// Populate dedicated optimization + supported efforts
 	modelOptimizationInput.value = model.optimization || "";
+	modelDataCollectionInput.value = (model.providerRouting && model.providerRouting.data_collection) || "";
+	modelZdrInput.value = model.providerRouting && model.providerRouting.zdr !== undefined ? String(model.providerRouting.zdr) : "";
 	modelDiskKvCacheInput.value = model.disk_kv_cache !== undefined ? String(model.disk_kv_cache) : "";
 	modelLlamaSlotTimeoutInput.value = model.llama_slot_timeout || "";
 	modelCacheIdIncludeReasoningInput.value =

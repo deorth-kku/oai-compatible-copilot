@@ -330,6 +330,16 @@ export class OpenaiApi extends CommonApi<OpenAIChatMessage, Record<string, unkno
 			}
 		}
 
+		// OpenRouter `provider` routing preferences (data retention etc.),
+		// sent as the top-level `provider` object on OpenRouter requests.
+		// Gated on the dedicated optimization type so non-OpenRouter backends
+		// never receive the field. All keys are passed through so
+		// hand-written routing fields (order, sort, only, ...) survive.
+		// When unset (or empty), no `provider` field is sent at all (old behavior).
+		if (um?.optimization === "openrouter" && um.providerRouting && Object.keys(um.providerRouting).length > 0) {
+			rb.provider = { ...um.providerRouting };
+		}
+
 		// stop
 		if (options?.modelOptions) {
 			const mo = options.modelOptions as Record<string, unknown>;
@@ -386,6 +396,18 @@ export class OpenaiApi extends CommonApi<OpenAIChatMessage, Record<string, unkno
 				if (value !== undefined) {
 					if (key === "tools" && Array.isArray(value) && Array.isArray(rb.tools)) {
 						rb.tools = [...rb.tools, ...value];
+					} else if (
+						key === "provider" &&
+						value !== null &&
+						typeof value === "object" &&
+						!Array.isArray(value) &&
+						rb.provider !== null &&
+						typeof rb.provider === "object" &&
+						!Array.isArray(rb.provider)
+					) {
+						// Merge so routing preferences from `providerRouting`
+						// survive; `extra` wins on conflicting keys.
+						rb.provider = { ...(rb.provider as Record<string, unknown>), ...(value as Record<string, unknown>) };
 					} else {
 						rb[key] = value;
 					}

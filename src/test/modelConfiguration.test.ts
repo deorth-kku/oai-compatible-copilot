@@ -318,3 +318,104 @@ suite("llama.cpp reasoning_control request body", () => {
 		assert.strictEqual(body.reasoning_control, undefined);
 	});
 });
+
+suite("OpenRouter provider routing preferences request body", () => {
+	const openRouterModel: HFModelItem = {
+		id: "claude-sonnet",
+		displayName: "Claude Sonnet",
+		owned_by: "openrouter",
+		baseUrl: "https://openrouter.ai/api/v1",
+		apiMode: "openai",
+		optimization: "openrouter",
+	};
+
+	test("emits provider.data_collection and provider.zdr for an OpenRouter model", () => {
+		const api = new OpenaiApi(openRouterModel.id);
+		const body = api.prepareRequestBody(
+			{ model: openRouterModel.id, messages: [], stream: true },
+			{ ...openRouterModel, providerRouting: { data_collection: "deny", zdr: true } }
+		);
+		assert.deepStrictEqual(body.provider, { data_collection: "deny", zdr: true });
+	});
+
+	test("emits only the fields that are set", () => {
+		const api = new OpenaiApi(openRouterModel.id);
+
+		const dataCollectionOnly = api.prepareRequestBody(
+			{ model: openRouterModel.id, messages: [], stream: true },
+			{ ...openRouterModel, providerRouting: { data_collection: "deny" } }
+		);
+		assert.deepStrictEqual(dataCollectionOnly.provider, { data_collection: "deny" });
+
+		const zdrOnly = api.prepareRequestBody(
+			{ model: openRouterModel.id, messages: [], stream: true },
+			{ ...openRouterModel, providerRouting: { zdr: true } }
+		);
+		assert.deepStrictEqual(zdrOnly.provider, { zdr: true });
+	});
+
+	test("emits user-specified values verbatim (allow / zdr:false)", () => {
+		const api = new OpenaiApi(openRouterModel.id);
+		const body = api.prepareRequestBody(
+			{ model: openRouterModel.id, messages: [], stream: true },
+			{ ...openRouterModel, providerRouting: { data_collection: "allow", zdr: false } }
+		);
+		assert.deepStrictEqual(body.provider, { data_collection: "allow", zdr: false });
+	});
+
+	test("omits the provider object entirely when no data-retention field is set", () => {
+		const api = new OpenaiApi(openRouterModel.id);
+
+		const noProvider = api.prepareRequestBody(
+			{ model: openRouterModel.id, messages: [], stream: true },
+			openRouterModel
+		);
+		assert.strictEqual(noProvider.provider, undefined);
+
+		const emptyProvider = api.prepareRequestBody(
+			{ model: openRouterModel.id, messages: [], stream: true },
+			{ ...openRouterModel, providerRouting: {} }
+		);
+		assert.strictEqual(emptyProvider.provider, undefined);
+	});
+
+	test("never emits provider for non-OpenRouter optimizations", () => {
+		const api = new OpenaiApi(openRouterModel.id);
+		const body = api.prepareRequestBody(
+			{ model: openRouterModel.id, messages: [], stream: true },
+			{ ...openRouterModel, optimization: "default", providerRouting: { data_collection: "deny", zdr: true } }
+		);
+		assert.strictEqual(body.provider, undefined);
+	});
+
+	test("ignores the legacy string `provider` field (provider ID fallback) on the request body", () => {
+		const api = new OpenaiApi(openRouterModel.id);
+		const body = api.prepareRequestBody(
+			{ model: openRouterModel.id, messages: [], stream: true },
+			{ ...openRouterModel, provider: "openrouter" } as unknown as HFModelItem
+		);
+		assert.strictEqual(body.provider, undefined);
+	});
+
+	test("passes through additional routing fields (order, sort, ...) as-is", () => {
+		const api = new OpenaiApi(openRouterModel.id);
+		const body = api.prepareRequestBody(
+			{ model: openRouterModel.id, messages: [], stream: true },
+			{ ...openRouterModel, providerRouting: { data_collection: "deny", order: ["anthropic", "openai"] } }
+		);
+		assert.deepStrictEqual(body.provider, { data_collection: "deny", order: ["anthropic", "openai"] });
+	});
+
+	test("merges extra.provider on top of providerRouting instead of replacing it", () => {
+		const api = new OpenaiApi(openRouterModel.id);
+		const body = api.prepareRequestBody(
+			{ model: openRouterModel.id, messages: [], stream: true },
+			{
+				...openRouterModel,
+				providerRouting: { data_collection: "deny" },
+				extra: { provider: { zdr: true } },
+			}
+		);
+		assert.deepStrictEqual(body.provider, { data_collection: "deny", zdr: true });
+	});
+});

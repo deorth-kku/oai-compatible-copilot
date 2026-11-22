@@ -83,6 +83,14 @@ export interface HFModelItem {
 	 */
 	optimization?: "default" | "openrouter" | "llama.cpp";
 	/**
+	 * OpenRouter `provider` routing preferences (data retention etc.), sent as
+	 * the top-level `provider` object on OpenRouter requests. Only effective
+	 * with `optimization: "openrouter"`. Named `providerRouting` to avoid
+	 * colliding with the legacy string `provider` fallback used by
+	 * `getModelProviderId` (src/utils.ts).
+	 */
+	providerRouting?: OpenRouterProviderConfig;
+	/**
 	 * Standard reasoning effort values the model supports (drives VS Code picker enum).
 	 * Only standard values: none, minimal, low, medium, high, xhigh, max.
 	 */
@@ -312,6 +320,37 @@ export interface ReasoningConfig {
 	enabled?: boolean;
 	supported_efforts?: string[];
 	default_effort?: string;
+}
+
+/**
+ * OpenRouter `provider` routing preferences, sent as the top-level `provider`
+ * object on OpenRouter requests (only when `optimization: "openrouter"`).
+ *
+ * All keys are passed through to the request, so OpenRouter fields such as
+ * `order`, `sort`, `only`, `ignore`, ... can be set here directly in
+ * `settings.json`. An `extra.provider` object (if any) is merged on top of
+ * this one, with `extra` winning on conflicts.
+ */
+export interface OpenRouterProviderConfig {
+	/**
+	 * Control whether OpenRouter may use providers that may store user data.
+	 * - "allow": allow providers which store user data non-transiently
+	 *   and may train on it.
+	 * - "deny": use only providers which do not collect user data.
+	 * When unset, the field is not sent and OpenRouter applies its own default.
+	 */
+	data_collection?: "allow" | "deny";
+	/**
+	 * Restrict routing to only ZDR (Zero Data Retention) endpoints. When true,
+	 * the request only routes to ZDR endpoints (or Safety Retention endpoints,
+	 * unless the account privacy settings are set to ZDR-only).
+	 */
+	zdr?: boolean;
+	/**
+	 * Any other OpenRouter routing field (order, sort, only, ignore, require,
+	 * ...) is passed through to the request as-is.
+	 */
+	[key: string]: unknown;
 }
 
 /**

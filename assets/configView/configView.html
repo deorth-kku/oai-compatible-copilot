@@ -455,6 +455,31 @@
 											<option value="false">False</option>
 										</select>
 									</div>
+									<div class="field" id="modelDataCollectionField">
+										<label for="modelDataCollection">Data Collection</label>
+										<div class="field-description">
+											OpenRouter "provider.data_collection": "deny" routes only to providers that do not
+											collect user data; "allow" allows providers that may store or train on data.
+											"Default" leaves the field unset so OpenRouter applies its own default.
+										</div>
+										<select id="modelDataCollection" class="model-input">
+											<option value="">Default</option>
+											<option value="allow">Allow</option>
+											<option value="deny">Deny</option>
+										</select>
+									</div>
+									<div class="field" id="modelZdrField">
+										<label for="modelZdr">Zero Data Retention (ZDR)</label>
+										<div class="field-description">
+											OpenRouter "provider.zdr": restrict routing to only ZDR (Zero Data Retention) endpoints.
+											"Default" leaves the field unset so OpenRouter applies its own default.
+										</div>
+										<select id="modelZdr" class="model-input">
+											<option value="">Default</option>
+											<option value="true">True</option>
+											<option value="false">False</option>
+										</select>
+									</div>
 									<div class="field" id="modelDiskKvCacheField">
 										<label for="modelDiskKvCache">Disk KV Cache (experimental)</label>
 										<div class="field-description">
