@@ -204,6 +204,23 @@ export abstract class CommonApi<TMessage, TRequestBody> {
 		}
 	}
 
+	/** Drop the entire reasoning cache: in-memory Map and the persisted storage entry. */
+	static async clearCache(): Promise<void> {
+		CommonApi._reasoningByTurn.clear();
+		if (CommonApi._persistTimer) {
+			clearTimeout(CommonApi._persistTimer);
+			CommonApi._persistTimer = null;
+		}
+		if (!CommonApi._memento) {
+			return;
+		}
+		try {
+			await CommonApi._memento.update(CommonApi.REASONING_CACHE_KEY, undefined);
+		} catch (e) {
+			logger.error("reasoningCache.clear.error", { error: e instanceof Error ? e.message : String(e) });
+		}
+	}
+
 	/**
 	 * Per-turn accumulator of reasoning text. Reasoning is streamed to the UI in
 	 * 100ms-buffered chunks that are contiguous fragments of one continuous trace,

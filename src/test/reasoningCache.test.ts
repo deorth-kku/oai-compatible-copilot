@@ -78,6 +78,33 @@ suite("reasoningCache migration", () => {
 		assert.strictEqual(persisted["abc123#k7x2q9"], "reasoning for a turn");
 		assert.strictEqual(persisted["ghi789#z0m4v2"], "another turn");
 	});
+
+	test("clearCache drops memory entries and removes the persisted record", async () => {
+		const initial: Record<string, string> = {
+			"abc123#k7x2q9": "reasoning for a turn",
+			"ghi789#z0m4v2": "another turn",
+		};
+		const updates: Array<{ key: string; value: unknown }> = [];
+		const memento = {
+			get: (_key: string) => initial,
+			update: async (key: string, value: unknown) => {
+				updates.push({ key, value });
+			},
+		} as unknown as vscode.Memento;
+		CommonApi.setMemento(memento);
+
+		CommonApi.hydrate();
+		const map = (CommonApi as unknown as { _reasoningByTurn: Map<string, string> })._reasoningByTurn;
+		assert.strictEqual(map.get("abc123#k7x2q9"), "reasoning for a turn");
+		assert.strictEqual(map.get("ghi789#z0m4v2"), "another turn");
+
+		await CommonApi.clearCache();
+
+		assert.strictEqual(map.size, 0);
+		const last = updates[updates.length - 1];
+		assert.strictEqual(last.key, "oaicopilot.reasoningCache");
+		assert.strictEqual(last.value, undefined);
+	});
 });
 
 suite("reasoningCache content hash", () => {

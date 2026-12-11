@@ -147,6 +147,14 @@ export function activate(context: vscode.ExtensionContext) {
 		})
 	);
 
+	// Clear the persisted reasoning replay cache (in-memory map + globalState entry).
+	context.subscriptions.push(
+		vscode.commands.registerCommand("oaicopilot.clearReasoningCache", async () => {
+			await CommonApi.clearCache();
+			vscode.window.showInformationMessage("Reasoning cache cleared.");
+		})
+	);
+
 	// Invoked by clicking the token status bar of a reasoning-control request
 	// (see LlamaSpeedDisplay): shows a picker of all registered in-flight
 	// streams and force-ends the one the user selects.

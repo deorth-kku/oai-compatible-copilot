@@ -86,6 +86,11 @@
 				"command": "oaicopilot.endReasoning",
 				"title": "End Reasoning",
 				"category": "OAICopilot"
+			},
+			{
+				"command": "oaicopilot.clearReasoningCache",
+				"title": "Clear Reasoning Cache",
+				"category": "OAICopilot"
 			}
 		],
 		"menus": {
